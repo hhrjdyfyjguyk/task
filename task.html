@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的圆圈每日任务打卡</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:"微软雅黑",sans-serif;}
+        body{background:#f5f7fa;padding:20px;min-height:100vh;}
+        .title{text-align:center;font-size:22px;font-weight:bold;color:#333;margin-bottom:25px;}
+        .add-btn{
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: #409eff;
+            color: #fff;
+            border: none;
+            font-size: 30px;
+            box-shadow: 0 4px 12px rgba(64,158,255,0.4);
+        }
+        .task-wrap{
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            padding-bottom: 80px;
+        }
+        .task-circle{
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 2px 8px #eee;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 10px;
+            font-size: 14px;
+            color: #333;
+            cursor: pointer;
+            border: 2px solid #409eff;
+            transition: all 0.3s;
+        }
+        .task-circle.done{
+            background: #67c23a;
+            color: #fff;
+            border-color: #67c23a;
+            opacity: 0.6;
+        }
+        .modal{
+            position: fixed;
+            top: 0;left: 0;right: 0;bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal-box{
+            background: #fff;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 350px;
+            padding: 25px;
+        }
+        .modal-box h3{margin-bottom:15px;text-align:center;}
+        input,select{
+            width:100%;
+            padding:10px;
+            margin:8px 0;
+            border:1px solid #ddd;
+            border-radius:6px;
+        }
+        .btn-group{display:flex;gap:10px;margin-top:15px;}
+        .btn{flex:1;padding:10px;border:none;border-radius:6px;}
+        .btn-save{background:#409eff;color:#fff;}
+        .btn-cancel{background:#eee;color:#333;}
+        .type-tip{font-size:12px;color:#999;margin-top:5px;}
+    </style>
+</head>
+<body>
+    <h2 class="title">我的每日任务圆圈打卡</h2>
+    <div class="task-wrap" id="taskWrap"></div>
+
+    <!-- 添加任务弹窗 -->
+    <div class="modal" id="modal">
+        <div class="modal-box">
+            <h3>新建任务</h3>
+            <input type="text" id="taskName" placeholder="输入任务名称：比如背单词、喝水">
+            <select id="taskType">
+                <option value="daily">每日循环任务（每天自动重现）</option>
+                <option value="once">单次临时任务（只今天有效）</option>
+            </select>
+            <input type="time" id="taskTime" placeholder="选择完成时间（可不填）">
+            <div class="type-tip">每日任务今天完成后，明天会自动重新出现</div>
+            <div class="btn-group">
+                <button class="btn btn-cancel" onclick="closeModal()">取消</button>
+                <button class="btn btn-save" onclick="saveTask()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <button class="add-btn" onclick="openModal()">+</button>
+
+    <script>
+        let taskList = JSON.parse(localStorage.getItem("myTaskList")) || [];
+        let todayStr = new Date().toLocaleDateString();
+
+        // 初始化默认常用任务
+        if(taskList.length === 0){
+            taskList = [
+                {name:"每天喝水2000ml",type:"daily",time:"",doneDate:""},
+                {name:"背英语单词",type:"daily",time:"",doneDate:""}
+            ]
+            saveToLocal();
+        }
+
+        // 渲染任务圆圈
+        function renderTask(){
+            let wrap = document.getElementById("taskWrap");
+            wrap.innerHTML = "";
+            taskList.forEach((item,index)=>{
+                let isDone = false;
+                if(item.doneDate === todayStr){
+                    isDone = true;
+                }
+                let circle = document.createElement("div");
+                circle.className = "task-circle " + (isDone ? "done" : "");
+                circle.innerText = item.name;
+                circle.onclick = function(){
+                    if(confirm("确定标记这个任务今天完成了吗？")){
+                        item.doneDate = todayStr;
+                        saveToLocal();
+                        renderTask();
+                    }
+                }
+                wrap.appendChild(circle);
+            })
+        }
+
+        function openModal(){
+            document.getElementById("modal").style.display = "flex";
+            document.getElementById("taskName").value = "";
+        }
+        function closeModal(){
+            document.getElementById("modal").style.display = "none";
+        }
+
+        function saveTask(){
+            let name = document.getElementById("taskName").value.trim();
+            let type = document.getElementById("taskType").value;
+            let time = document.getElementById("taskTime").value;
+            if(!name){
+                alert("请输入任务名称");
+                return;
+            }
+            taskList.push({
+                name:name,
+                type:type,
+                time:time,
+                doneDate:""
+            })
+            saveToLocal();
+            renderTask();
+            closeModal();
+        }
+
+        function saveToLocal(){
+            localStorage.setItem("myTaskList",JSON.stringify(taskList));
+        }
+
+        // 页面加载执行
+        window.onload = function(){
+            renderTask();
+        }
+    </script>
+</body>
+</html>
